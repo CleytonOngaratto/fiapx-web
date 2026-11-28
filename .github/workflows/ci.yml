@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+
+      # Enquanto o front é a página do spike, o check honesto é este: a sintaxe do
+      # servidor e do script da página. Vira `npm ci && npm run build && npm test` quando
+      # a SPA em Vite entrar.
+      - name: Check server syntax
+        run: node --check spike-presigned/serve.mjs
+
+      - name: Check page script syntax
+        run: |
+          node -e "
+          const fs = require('node:fs');
+          const html = fs.readFileSync('spike-presigned/index.html', 'utf8');
+          const match = html.match(/<script>([\s\S]*?)<\/script>/);
+          if (!match) { console.error('nenhum <script> encontrado na pagina'); process.exit(1); }
+          new Function(match[1]);
+          console.log('script da pagina: sintaxe OK,', match[1].split('\n').length, 'linhas');
+          "
