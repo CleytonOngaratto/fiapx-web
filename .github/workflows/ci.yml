@@ -18,21 +18,55 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '22'
+          cache: npm
 
-      # Enquanto o front é a página do spike, o check honesto é este: a sintaxe do
-      # servidor e do script da página. Vira `npm ci && npm run build && npm test` quando
-      # a SPA em Vite entrar.
-      - name: Check server syntax
-        run: node --check spike-presigned/serve.mjs
+      - name: Install
+        run: npm ci
 
-      - name: Check page script syntax
+      - name: Type check and build
+        run: npm run build
+
+      - name: Test and coverage gate
+        run: npm run test:coverage
+
+      # A página do spike continua sendo o instrumento do spike 6 (PUT assinado contra S3
+      # real, de outra origem). Ela não entra no build do Vite, então o check dela é a
+      # sintaxe do servidor e do script da página.
+      - name: Check the spike page
         run: |
-          node -e "
-          const fs = require('node:fs');
-          const html = fs.readFileSync('spike-presigned/index.html', 'utf8');
+          node --check spike-presigned/serve.mjs
+          node --input-type=module -e '
+          import { readFileSync } from "node:fs";
+          const html = readFileSync("spike-presigned/index.html", "utf8");
           const match = html.match(/<script>([\s\S]*?)<\/script>/);
-          if (!match) { console.error('nenhum <script> encontrado na pagina'); process.exit(1); }
+          if (!match) { console.error("nenhum <script> na pagina"); process.exit(1); }
           new Function(match[1]);
-          console.log('script da pagina: sintaxe OK,', match[1].split('\n').length, 'linhas');
-          "
+          console.log("script da pagina: sintaxe OK");
+          '
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: vitest-coverage
+          path: coverage/
+          retention-days: 7
+
+  chart:
+    name: chart
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # kubeconform e não `kubectl --dry-run=client`: o dry-run do kubectl ainda contacta o
+      # API server para resolver os kinds, então falha sem cluster.
+      - name: Lint and validate chart
+        env:
+          KUBECONFORM_VERSION: v0.8.0
+        run: |
+          curl -sSfL -o /tmp/kubeconform.tar.gz \
+            "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz"
+          tar -xzf /tmp/kubeconform.tar.gz -C /tmp kubeconform
+          helm lint charts/fiapx-web
+          helm template charts/fiapx-web | /tmp/kubeconform -strict -summary -

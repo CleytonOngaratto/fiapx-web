@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fiapx-web
+  labels:
+    app: fiapx-web
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: fiapx-web
+  template:
+    metadata:
+      labels:
+        app: fiapx-web
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        # 101 e o usuario nginx da imagem nginx-unprivileged; com outro UID o nginx nao
+        # consegue abrir os arquivos estaticos nem escrever o cache temporario.
+        runAsUser: 101
+        runAsGroup: 101
+      containers:
+        - name: fiapx-web
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.targetPort }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
