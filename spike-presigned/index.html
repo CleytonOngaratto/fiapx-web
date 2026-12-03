@@ -1,4 +1,5 @@
-<!doctype html>
+      headers: { 'Content-Type': 'application/json', 'X-Owner-Id': OWNER },
+      body: JSON.stringify({ filename: file.name, contentType: file.type || 'application/octet-stream' })<!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
@@ -109,12 +110,14 @@ document.getElementById('go').addEventListener('click', async () => {
   });
   if (etag === null) return;
 
-  const ext = ticket.objectKey.split('.').pop();
-  const s3 = step('Confirmar pelo servidor — HEAD no storage pelo endpoint INTERNO');
+  const s3 = step('POST /complete — o servidor confirma os bytes por HEAD no endpoint INTERNO');
   try {
-    const res = await fetch(`${API}/videos/uploaded/${OWNER}/${ticket.videoId}/${ext}`);
+    const res = await fetch(`${API}/videos/${ticket.videoId}/complete`, {
+      method: 'POST',
+      headers: { 'X-Owner-Id': OWNER }
+    });
     const body = await res.json();
-    if (res.ok && body.uploaded) s3.ok(JSON.stringify(body, null, 2));
+    if (res.ok) s3.ok(JSON.stringify(body, null, 2));
     else s3.bad(`HTTP ${res.status}\n${JSON.stringify(body, null, 2)}`);
   } catch (e) { s3.bad(String(e)); }
 });
