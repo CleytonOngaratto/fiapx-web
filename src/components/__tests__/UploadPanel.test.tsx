@@ -3,10 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { UploadPanel } from '../UploadPanel';
 import { ApiFailure, VideoApi } from '../../api/client';
-import { aFile, aVideo } from '../../test/fakes';
+import { A_TOKEN, aFile, aVideo } from '../../test/fakes';
 
 function apiWith(overrides: Partial<VideoApi>): VideoApi {
-  return Object.assign(new VideoApi('http://api.local', 'rm368677'), overrides);
+  return Object.assign(new VideoApi('http://api.local', A_TOKEN), overrides);
 }
 
 const ticket = {

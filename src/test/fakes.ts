@@ -27,3 +27,10 @@ export function jsonResponse(body: unknown, status = 200): Response {
     headers: { 'Content-Type': 'application/json' },
   });
 }
+
+// Token de aparencia plausivel, nao assinado: a SPA nunca o verifica — quem verifica e a API.
+export const A_TOKEN = 'eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJybTM2ODY3NyJ9.assinatura-de-mentira';
+
+export function aSession(username = 'rm368677') {
+  return { username, token: A_TOKEN };
+}

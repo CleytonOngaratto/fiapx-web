@@ -10,9 +10,6 @@ if (root === null) {
 
 createRoot(root).render(
   <StrictMode>
-    <App
-      baseUrl={import.meta.env.VITE_API_BASE_URL ?? '/api'}
-      ownerId={import.meta.env.VITE_OWNER_ID ?? 'rm368677'}
-    />
+    <App baseUrl={import.meta.env.VITE_API_BASE_URL ?? '/api'} />
   </StrictMode>,
 );
