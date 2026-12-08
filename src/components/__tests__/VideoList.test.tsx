@@ -3,10 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { VideoList, formatSize } from '../VideoList';
 import { VideoApi } from '../../api/client';
-import { aVideo } from '../../test/fakes';
+import { A_TOKEN, aVideo } from '../../test/fakes';
 
 function apiWith(overrides: Partial<VideoApi>): VideoApi {
-  return Object.assign(new VideoApi('http://api.local', 'rm368677'), overrides);
+  return Object.assign(new VideoApi('http://api.local', A_TOKEN), overrides);
 }
 
 describe('VideoList', () => {

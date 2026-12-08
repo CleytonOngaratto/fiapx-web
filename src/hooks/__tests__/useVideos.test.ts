@@ -2,10 +2,10 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useVideos } from '../useVideos';
 import { ApiFailure, VideoApi } from '../../api/client';
-import { aVideo } from '../../test/fakes';
+import { A_TOKEN, aVideo } from '../../test/fakes';
 
 function apiWith(listVideos: VideoApi['listVideos']): VideoApi {
-  return Object.assign(new VideoApi('http://api.local', 'rm368677'), { listVideos });
+  return Object.assign(new VideoApi('http://api.local', A_TOKEN), { listVideos });
 }
 
 describe('useVideos', () => {

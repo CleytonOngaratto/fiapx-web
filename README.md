@@ -30,15 +30,16 @@ Abra <http://localhost:5173>.
 
 ### Configuração
 
-Os dois valores são lidos **no build** — a SPA é estática, não existe variável de runtime:
+O valor é lido **no build** — a SPA é estática, não existe variável de runtime:
 
 | Variável | Padrão |
 |---|---|
 | `VITE_API_BASE_URL` | `http://localhost:8080` |
-| `VITE_OWNER_ID` | `rm368677` |
 
-`VITE_OWNER_ID` é a ponte até a autenticação entrar: hoje o dono do vídeo vai no cabeçalho
-`X-Owner-Id` de cada requisição, e passa a sair do `sub` do JWT quando o módulo de identidade existir.
+Não há mais variável de usuário. A identidade vem do `sub` de um JWT RS256 que a própria SPA
+obtém em `POST /auth/login` e guarda em `sessionStorage`; cada requisição à API leva
+`Authorization: Bearer`. O único pedido sem esse cabeçalho é o `PUT` na URL assinada: header a
+mais ali quebra a assinatura.
 
 ### Versões travadas, e por quê
 

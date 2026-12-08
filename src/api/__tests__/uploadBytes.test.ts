@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiFailure, VideoApi } from '../client';
-import { aFile } from '../../test/fakes';
+import { A_TOKEN, aFile } from '../../test/fakes';
 import type { UploadTicket } from '../types';
 
 interface FakeXhr {
@@ -61,7 +61,7 @@ describe('uploadBytes', () => {
     vi.unstubAllGlobals();
   });
 
-  const api = new VideoApi('http://api.local', 'rm368677');
+  const api = new VideoApi('http://api.local', A_TOKEN);
 
   it('puts the bytes straight at the signed url with the signed content type', async () => {
     const file = aFile();
@@ -71,6 +71,10 @@ describe('uploadBytes', () => {
     expect(instance.url).toBe('http://s3.local/signed');
     expect(instance.headers['Content-Type']).toBe('video/mp4');
     expect(instance.sent).toBe(file);
+    // Header a mais na URL assinada = 403 SignatureDoesNotMatch no S3 real. Este e o unico
+    // pedido da SPA que NAO pode levar Authorization, e a assercao existe para que ninguem o
+    // acrescente "por consistencia".
+    expect(instance.headers.Authorization).toBeUndefined();
 
     instance.onload?.();
     await expect(done).resolves.toBeUndefined();

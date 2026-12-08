@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiFailure, VideoApi, contentTypeOf } from '../client';
-import { aFile, aVideo, jsonResponse } from '../../test/fakes';
+import { A_TOKEN, aFile, aVideo, jsonResponse } from '../../test/fakes';
 
 describe('VideoApi', () => {
   const fetchMock = vi.fn();
@@ -14,9 +14,9 @@ describe('VideoApi', () => {
     vi.unstubAllGlobals();
   });
 
-  const api = new VideoApi('http://api.local', 'rm368677');
+  const api = new VideoApi('http://api.local', A_TOKEN);
 
-  it('identifies the owner by header and sends only metadata', async () => {
+  it('carries the bearer token and sends only metadata', async () => {
     fetchMock.mockResolvedValue(
       jsonResponse({ videoId: 'v1', objectKey: 'k', uploadUrl: 'http://s3/signed', expiresInSeconds: 900 }),
     );
@@ -26,7 +26,7 @@ describe('VideoApi', () => {
     expect(ticket.uploadUrl).toBe('http://s3/signed');
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('http://api.local/videos');
-    expect((init.headers as Record<string, string>)['X-Owner-Id']).toBe('rm368677');
+    expect((init.headers as Record<string, string>).Authorization).toBe(`Bearer ${A_TOKEN}`);
     expect(JSON.parse(init.body as string)).toEqual({
       filename: 'palestra.mp4',
       contentType: 'video/mp4',
