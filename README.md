@@ -12,12 +12,27 @@ dependências de runtime em [`fiapx-infra`](https://github.com/CleytonOngaratto/
 # 1. dependências de runtime
 cd ../fiapx-infra/dev && docker compose up -d
 
-# 2. a API, noutro terminal
-cd ../../fiapx-services && java -jar video-api/target/quarkus-app/quarkus-run.jar
+# 2. o par RSA do JWT, que a API lê de ./secrets e NENHUM script cria ali
+cd ../../fiapx-services && mkdir -p secrets
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out secrets/privateKey.pem
+openssl rsa -pubout -in secrets/privateKey.pem -out secrets/publicKey.pem
 
-# 3. a SPA — o .env e OBRIGATORIO no dev, veja Configuracao abaixo
+# 3. a API, noutro terminal — o jar precisa existir, e o java do PATH pode ser antigo demais
+JAVA_HOME=/c/DESENVOLVIMENTO/Java/jdk-25 ./mvnw -pl video-api -am package -DskipTests
+"$JAVA_HOME/bin/java" -jar video-api/target/quarkus-app/quarkus-run.jar
+
+# 4. a SPA — o .env é obrigatório no dev, veja Configuração abaixo
 cd ../fiapx-web && cp .env.example .env && npm install && npm run dev
 ```
+
+⚠️ **O passo 2 não estava aqui até 2026-12-27, e sem ele a API não sobe.**
+`video-api/src/main/resources/application.properties` resolve
+`file:./secrets/publicKey.pem` e `file:./secrets/privateKey.pem` **relativos ao diretório de
+trabalho**; `fiapx-services/secrets/` não existe num clone novo e é *gitignored*. O
+`create-jwt-keys-secret.sh` do `fiapx-infra` **não serve aqui**: ele escreve em `.secrets/` na pasta
+que contém os repositórios, para montar o `Secret` do Kubernetes, não para o dev local. O perfil
+`%test` usa um par versionado do *classpath*, e é por isso que a suíte passa com o diretório ausente —
+só o `run` sofre.
 
 Abra <http://localhost:5173>.
 
@@ -27,6 +42,21 @@ Abra <http://localhost:5173>.
 | `npm run build` | `tsc --noEmit` e depois o bundle em `dist/` |
 | `npm test` | Vitest |
 | `npm run test:coverage` | Vitest com o portão de cobertura: **linhas 80 · funções 80 · statements 80 · ramos 75** |
+
+### Os três campos declarados e ainda não exibidos
+
+O `GET /videos` devolve **14 campos** e a SPA declarava **11**. Os três que faltavam entraram em
+`src/api/types.ts` em 2026-12-27 — `zipExpiresAt`, `framesDone` e `framesTotal` —, mas **nenhum
+componente os exibe ainda**, e isto está escrito aqui porque não estava escrito em lugar nenhum:
+
+| Campo | Por que não aparece | O que falta |
+|---|---|---|
+| `framesDone` · `framesTotal` | chegam **nulos**, de propósito e com teste que o declara — o progresso por Redis tem manifesto escrito (`fiapx-infra/k8s/redis.yaml`) e **nenhum produtor nem consumidor** | o produtor no worker, o consumidor na API, e então uma barra no `VideoList` |
+| `zipExpiresAt` | o valor é real **só contra S3 de verdade**; sob o S3Mock dos testes e do dev ele é `null`, porque o mock aceita a regra de ciclo de vida e **não a aplica** | decidir se a demo mostra uma data que o ambiente local não produz |
+
+A barra que existe hoje é outra: a de **bytes do upload**, renderizada em `UploadPanel.tsx` e
+alimentada pelo `XMLHttpRequest` de `src/api/client.ts`, via `upload.onprogress`. Ela não tem
+relação com Redis nem com quadros.
 
 ### Configuração
 
@@ -39,10 +69,10 @@ O valor é lido **no build** — a SPA é estática, não existe variável de ru
 ⚠️ **O padrão é relativo de propósito, e por isso `npm run dev` NÃO funciona sem `.env`.** No cluster
 a SPA e a API são **mesma origem** — o nginx repassa `/api` para o Service do `video-api` —, então um
 host absoluto cravado no bundle prenderia a imagem a uma máquina só. Mas no desenvolvimento local são
-duas origens (SPA em 5173, API em 8080) e **o Vite não tem proxy** (`vite.config.ts` traz só
-`server: { port: 5173 }`), então `/api` bateria no fallback da própria SPA. É por isso que o passo 3
-copia o `.env.example`, e é esse par de origens que faz o CORS do Quarkus ser necessário no dev e
-desnecessário no cluster.
+duas origens (SPA em 5173, API em 8080) e **o Vite não tem proxy** — `vite.config.ts` declara
+`plugins`, `server`, `preview` e `test`, e **nenhuma chave `proxy`** —, então `/api` bateria no
+fallback da própria SPA. É por isso que o passo 3 copia o `.env.example`, e é esse par de origens
+que faz o CORS do Quarkus ser necessário no dev e desnecessário no cluster.
 
 ⚠️ **Corrige o que esta tabela dizia até 2026-12-27**, quando a coluna *Padrão* trazia
 `http://localhost:8080`: aquele é o valor do `.env.example`, não o padrão. O padrão está em
