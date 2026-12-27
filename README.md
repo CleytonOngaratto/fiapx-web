@@ -17,8 +17,12 @@ cd ../../fiapx-services && mkdir -p secrets
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out secrets/privateKey.pem
 openssl rsa -pubout -in secrets/privateKey.pem -out secrets/publicKey.pem
 
-# 3. a API, noutro terminal — o jar precisa existir, e o java do PATH pode ser antigo demais
-JAVA_HOME=/c/DESENVOLVIMENTO/Java/jdk-25 ./mvnw -pl video-api -am package -DskipTests
+# 3. a API, noutro terminal, aberto na pasta que contém os três repos
+#    (o jar precisa existir, e o java do PATH pode ser antigo demais; NÃO exporte
+#     MSYS_NO_PATHCONV aqui: com ele o ./mvnw morre em ClassWorlds Launcher)
+cd fiapx-services
+export JAVA_HOME=/c/DESENVOLVIMENTO/Java/jdk-25
+./mvnw -pl video-api -am package -DskipTests
 "$JAVA_HOME/bin/java" -jar video-api/target/quarkus-app/quarkus-run.jar
 
 # 4. a SPA — o .env é obrigatório no dev, veja Configuração abaixo
