@@ -23,6 +23,9 @@ export interface Video {
   zipKey: string | null;
   frameCount: number | null;
   zipSizeBytes: number | null;
+  zipExpiresAt: string | null;
+  framesDone: number | null;
+  framesTotal: number | null;
   errorCode: string | null;
   errorMessage: string | null;
   attempts: number;
