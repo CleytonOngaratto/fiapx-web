@@ -70,3 +70,34 @@ jobs:
           tar -xzf /tmp/kubeconform.tar.gz -C /tmp kubeconform
           helm lint charts/fiapx-web
           helm template charts/fiapx-web | /tmp/kubeconform -strict -summary -
+
+  sonar:
+    name: sonar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Clone raso estraga o blame, e sem blame o Sonar não sabe o que é código novo.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      # O Sonar só lê cobertura de JS/TS em LCOV, e o v8 do Vitest não emite LCOV por padrão:
+      # é o `reporter` do vite.config.ts que produz o coverage/lcov.info lido aqui.
+      - name: Coverage report
+        run: npm run test:coverage
+
+      # O token que esta action exporta em SONAR_TOKEN é efêmero, 30 min: por isso ela
+      # fica imediatamente antes da análise, e não no começo do job.
+      - uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
+
+      - uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
